@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Library</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img src="icon.svg" alt="" width="26" height="26"><span data-i18n="ui.app_title"></span></div>
+  <div class="searchwrap">
+    <input id="q" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="ui.search_placeholder" data-i18n-aria="ui.search_label">
+    <kbd data-i18n-title="ui.shortcut_hint">/</kbd>
+  </div>
+  <nav class="actions">
+    <button id="btn-add" class="primary" data-i18n="ui.add_paper"></button>
+    <button id="btn-overview" data-i18n="ui.overview"></button>
+    <button id="btn-settings" class="icon" data-i18n-title="ui.settings" data-i18n-aria="ui.settings">⚙︎</button>
+  </nav>
+</header>
+
+<div class="filters">
+  <label><span data-i18n="ui.filter_tag"></span> <select id="f-tag"></select></label>
+  <label><span data-i18n="ui.filter_year"></span> <select id="f-year"></select></label>
+  <label><span data-i18n="ui.sort"></span>
+    <select id="f-sort">
+      <option value="relevance" data-i18n="ui.sort_relevance"></option>
+      <option value="newest" data-i18n="ui.sort_newest"></option>
+      <option value="oldest" data-i18n="ui.sort_oldest"></option>
+      <option value="title" data-i18n="ui.sort_title"></option>
+      <option value="added" data-i18n="ui.sort_added"></option>
+    </select>
+  </label>
+  <span id="issue-chip" class="chip" hidden><span id="issue-chip-text"></span>
+    <button class="chip-x" id="issue-chip-x" data-i18n-title="ui.remove_filter" data-i18n-aria="ui.remove_filter">×</button></span>
+  <button id="btn-clear" class="link" data-i18n="ui.clear_filters" hidden></button>
+  <span class="spacer"></span>
+  <span id="count" class="muted"></span>
+  <button id="btn-export" data-i18n="ui.export_bibtex"></button>
+</div>
+
+<main class="layout">
+  <section class="results" aria-live="polite">
+    <div id="hidden-note" class="note" hidden><span id="hidden-note-text"></span> <button id="btn-toggle-hidden" class="link"></button></div>
+    <ol id="list"></ol>
+    <p id="empty" class="empty" hidden data-i18n="ui.no_results"></p>
+    <div class="pager">
+      <button id="prev" data-i18n="ui.prev"></button>
+      <span id="pageinfo" class="muted"></span>
+      <button id="next" data-i18n="ui.next"></button>
+    </div>
+  </section>
+  <aside id="detail" class="detail">
+    <p class="empty" data-i18n="ui.select_paper"></p>
+  </aside>
+</main>
+
+<div id="offline" class="offline" hidden><span data-i18n="ui.offline"></span> <button id="btn-reconnect" data-i18n="ui.reconnect"></button></div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<!-- Add / edit paper -->
+<dialog id="dlg-paper">
+  <form id="paper-form" method="dialog">
+    <h2 id="paper-form-title"></h2>
+    <p id="paper-form-note" class="muted small"></p>
+    <label class="full"><span data-i18n="ui.field_title"></span><input name="title"></label>
+    <label class="full"><span data-i18n="ui.field_authors"></span><input name="authors"></label>
+    <div class="row3">
+      <label><span data-i18n="ui.field_year"></span><input name="year" inputmode="numeric" maxlength="4"></label>
+      <label><span data-i18n="ui.field_arxiv"></span><input name="arxiv"></label>
+      <label><span data-i18n="ui.field_doi"></span><input name="doi"></label>
+    </div>
+    <label class="full"><span data-i18n="ui.field_venue"></span><input name="venue"></label>
+    <label class="full"><span data-i18n="ui.field_urls"></span><textarea name="urls" rows="2"></textarea></label>
+    <label class="full"><span data-i18n="ui.field_summary"></span><textarea name="summary" rows="5"></textarea></label>
+    <label class="full"><span data-i18n="ui.field_findings"></span><textarea name="findings" rows="4"></textarea></label>
+    <label class="full"><span data-i18n="ui.field_tags"></span><input name="tags" list="tag-list"></label>
+    <datalist id="tag-list"></datalist>
+    <p id="paper-form-error" class="error" hidden></p>
+    <div class="buttons">
+      <button type="button" class="cancel" data-i18n="ui.cancel"></button>
+      <button type="submit" class="primary" data-i18n="ui.save"></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Settings -->
+<dialog id="dlg-settings">
+  <form id="settings-form" method="dialog">
+    <h2 data-i18n="ui.settings_title"></h2>
+    <label class="full"><span data-i18n="ui.language"></span><select name="language" id="s-language"></select></label>
+    <label class="full"><span data-i18n="ui.theme"></span>
+      <select name="theme">
+        <option value="system" data-i18n="ui.theme_system"></option>
+        <option value="light" data-i18n="ui.theme_light"></option>
+        <option value="dark" data-i18n="ui.theme_dark"></option>
+      </select>
+    </label>
+    <label class="full"><span data-i18n="ui.page_size"></span>
+      <select name="page_size"><option>10</option><option>25</option><option>50</option><option>100</option></select>
+    </label>
+    <label class="check"><input type="checkbox" name="translate_tags"> <span data-i18n="ui.translate_tags"></span></label>
+    <label class="full"><span data-i18n="ui.hidden_tags"></span><input name="hidden_tags" list="tag-list">
+      <small class="muted" data-i18n="ui.hidden_tags_help"></small></label>
+    <div class="buttons">
+      <button type="button" class="cancel" data-i18n="ui.close"></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Overview -->
+<dialog id="dlg-overview" class="wide">
+  <div class="dlg-head"><h2 data-i18n="ui.overview_title"></h2><button type="button" class="icon cancel" data-i18n-aria="ui.close" data-i18n-title="ui.close">×</button></div>
+  <p id="ov-total" class="big"></p>
+  <div class="ov-grid">
+    <section><h3 data-i18n="ui.data_quality"></h3><p class="muted small" data-i18n="ui.quality_help"></p><ul id="ov-quality" class="quality"></ul></section>
+    <section><h3 data-i18n="ui.by_year"></h3><div id="ov-years" class="bars"></div></section>
+    <section><h3 data-i18n="ui.top_tags"></h3><div id="ov-tags" class="tagcloud"></div></section>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

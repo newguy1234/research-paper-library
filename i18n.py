@@ -15,7 +15,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LOCALES = HERE / "locales"
 DEFAULT_LANG = "en"
-DEFAULT_SETTINGS = {"language": "auto", "theme": "system", "page_size": 25, "translate_tags": True}
+# hidden_tags: 带这些标签的论文默认不显示（例如与 LLM 研究无关的加速器物理论文），按该标签筛选时仍会显示
+DEFAULT_SETTINGS = {"language": "auto", "theme": "system", "page_size": 25, "translate_tags": True,
+                    "hidden_tags": ["ifmif-dones"]}
+THEMES = ("system", "light", "dark")
 
 
 def settings_dir():
@@ -44,7 +47,17 @@ def save_settings(changes):
     for k, v in changes.items():
         if k in DEFAULT_SETTINGS:
             s[k] = v
-    s["page_size"] = max(5, min(200, int(s.get("page_size") or 25)))
+    try:
+        s["page_size"] = max(5, min(200, int(s.get("page_size") or 25)))
+    except (TypeError, ValueError):
+        s["page_size"] = DEFAULT_SETTINGS["page_size"]
+    if s.get("theme") not in THEMES:
+        s["theme"] = "system"
+    s["translate_tags"] = bool(s.get("translate_tags"))
+    hidden = s.get("hidden_tags") or []
+    if isinstance(hidden, str):
+        hidden = hidden.split(",")
+    s["hidden_tags"] = sorted({str(h).strip().lower() for h in hidden if str(h).strip()})
     if s["language"] != "auto" and s["language"] not in available_languages():
         s["language"] = "auto"
     p = settings_path()
@@ -73,9 +86,29 @@ def available_languages():
     return out
 
 
+_mac_langs = None
+
+
+def mac_languages():
+    """macOS interface languages, most preferred first (e.g. ["zh-Hans-CN", "en-US"]). Apps started from Finder get
+    no LANG variable, so this is the reliable source there."""
+    global _mac_langs
+    if _mac_langs is None:
+        _mac_langs = []
+        if sys.platform == "darwin":
+            try:
+                import subprocess
+                out = subprocess.run(["defaults", "read", "-g", "AppleLanguages"], capture_output=True, text=True,
+                                     timeout=3).stdout
+                _mac_langs = [x.strip().strip('",') for x in out.splitlines() if x.strip() not in ("(", ")", "")]
+            except (OSError, ValueError, subprocess.SubprocessError):
+                pass
+    return _mac_langs
+
+
 def system_language():
     langs = available_languages()
-    candidates = [os.environ.get(v, "") for v in ("LC_ALL", "LC_MESSAGES", "LANG")]
+    candidates = mac_languages()[:1] + [os.environ.get(v, "") for v in ("LC_ALL", "LC_MESSAGES", "LANG")]
     try:
         candidates.append(locale.getlocale()[0] or "")
     except ValueError:

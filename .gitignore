@@ -1,3 +1,8 @@
 private_filters.json
 __pycache__/
 *.pdf
+# derived from papers.jsonl; rebuilt automatically by paperdb.py and app.py when missing or older than the JSONL
+papers.sqlite
+*.sqlite.tmp
+*.jsonl.tmp
+.DS_Store
